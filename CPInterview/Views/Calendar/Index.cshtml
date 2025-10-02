@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Calendar";
+}
+
+<h2>Calendar</h2>
+<div id="calendar-container">
+    <!-- Calendar UI will be rendered here -->
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar-container');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                events: async function(fetchInfo, successCallback, failureCallback) {
+                    try {
+                        console.log('Fetching events...');
+                        const response = await fetch('/api/Event/events');
+                        if (!response.ok) {
+                            console.error('Error fetching events:', response.status, response.statusText);
+                            const text = await response.text();
+                            console.error('Response:', text);
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        const data = await response.json();
+                        console.log('Received events:', data);
+                        // Transform .NET Event model to FullCalendar event format
+                        const events = data.map(evt => ({
+                            id: evt.id,
+                            title: evt.title,
+                            start: evt.startDate,
+                            end: evt.endDate,
+                            description: evt.description
+                        }));
+                        console.log('Transformed events:', events);
+                        successCallback(events);
+                    } catch (error) {
+                        console.error('Error in events function:', error);
+                        failureCallback(error);
+                    }
+                },
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                }
+            });
+            calendar.render();
+        });
+    </script>
+}

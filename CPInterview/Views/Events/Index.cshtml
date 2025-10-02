@@ -1,0 +1,164 @@
+@model IEnumerable<CPInterview.Models.Event>
+@{
+    ViewData["Title"] = "Events List";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col">
+            <h2>Events</h2>
+            <a href="/Calendar" class="btn btn-secondary mb-3">View Calendar</a>
+            <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#createEventModal">Create New Event</button>
+        </div>
+    </div>
+
+    @{
+        var now = DateTime.UtcNow;
+        var upcomingEvents = Model.Where(e => e.EndDate >= now).OrderBy(e => e.StartDate);
+        var pastEvents = Model.Where(e => e.EndDate < now).OrderByDescending(e => e.StartDate);
+    }
+
+    <h3 class="mt-4">Upcoming Events</h3>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!upcomingEvents.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center">No upcoming events</td>
+                    </tr>
+                }
+                @foreach (var evt in upcomingEvents)
+                {
+                    <tr>
+                        <td>@evt.Title</td>
+                        <td>@evt.Description</td>
+                        <td>@evt.StartDate.ToLocalTime().ToString("g")</td>
+                        <td>@evt.EndDate.ToLocalTime().ToString("g")</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="editEvent('@evt.Id')">Edit</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="mt-5">Past Events</h3>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!pastEvents.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center">No past events</td>
+                    </tr>
+                }
+                @foreach (var evt in pastEvents)
+                {
+                    <tr class="text-muted">
+                        <td>@evt.Title</td>
+                        <td>@evt.Description</td>
+                        <td>@evt.StartDate.ToLocalTime().ToString("g")</td>
+                        <td>@evt.EndDate.ToLocalTime().ToString("g")</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="editEvent('@evt.Id')">Edit</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Event Modal -->
+<div class="modal fade" id="createEventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createEventForm">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title</label>
+                        <input type="text" class="form-control" id="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label">Start Date</label>
+                        <input type="datetime-local" class="form-control" id="startDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label">End Date</label>
+                        <input type="datetime-local" class="form-control" id="endDate" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveEvent()">Save Event</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function saveEvent() {
+            const event = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value
+            };
+
+            try {
+                const response = await fetch('/api/Event/events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(event)
+                });
+
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to create event');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to create event');
+            }
+        }
+
+
+        async function editEvent(id) {
+            // TODO: Implement edit functionality
+            alert('Edit functionality coming soon');
+        }
+    </script>
+}
